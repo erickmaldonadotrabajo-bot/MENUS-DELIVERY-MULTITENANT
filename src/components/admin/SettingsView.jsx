@@ -1,4 +1,3 @@
-import React from 'react';
 import { AdminIcons } from './AdminIcons';
 
 export const SettingsView = ({ 
@@ -8,6 +7,21 @@ export const SettingsView = ({
 }) => {
     if (!configForm) return null;
     const safeTiers = Array.isArray(configForm.delivery_tiers) ? configForm.delivery_tiers : [];
+
+    // Función controladora para mutar el JSONB de horarios en el estado local de forma inmutable
+    const handleHorarioChange = (dia, campo, valor) => {
+        const currentHorarios = configForm.horarios || {};
+        setConfigForm(prev => ({
+            ...prev,
+            horarios: {
+                ...currentHorarios,
+                [dia]: {
+                    ...currentHorarios[dia],
+                    [campo]: valor
+                }
+            }
+        }));
+    };
 
     return (
         <div className="p-4 animate-card max-w-2xl mx-auto space-y-6 w-full">
@@ -123,6 +137,59 @@ export const SettingsView = ({
                             ))}
                             <button type="button" onClick={() => setConfigForm({...configForm, delivery_tiers: [...safeTiers, {maxDistance: 5, cost: 30, name: "Zona General"}]})} className="mt-2 text-orange-400 text-sm font-bold">+ Agregar Tarifa</button>
                         </div>
+                    </div>
+                </div>
+
+                {/* BLOQUE INYECTADO: Horarios Automáticos */}
+                <div className="bg-gray-800 p-5 rounded-xl border border-gray-700 shadow-lg mb-6 w-full overflow-hidden">
+                    <h3 className="text-orange-400 font-bold mb-4 uppercase tracking-widest text-sm border-b border-gray-700 pb-2 flex items-center gap-2">
+                        ⏱️ Horarios Automáticos
+                    </h3>
+                    <p className="text-gray-400 text-xs mb-4">
+                        Configura a qué hora se abre y cierra el sistema cada día. Si el interruptor principal (arriba a la derecha) está en "CERRADO", esta configuración se ignora.
+                    </p>
+                    
+                    <div className="flex flex-col gap-3">
+                        {['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'].map((dia) => {
+                            const defaultHorario = { abierto: true, apertura: "10:00", cierre: "22:00" };
+                            const horarioDia = configForm.horarios?.[dia] || defaultHorario;
+
+                            return (
+                                <div key={dia} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-gray-900 rounded-lg border border-gray-700 gap-4">
+                                    <label className="flex items-center gap-3 cursor-pointer min-w-[120px]">
+                                        <input 
+                                            type="checkbox" 
+                                            checked={horarioDia.abierto}
+                                            onChange={(e) => handleHorarioChange(dia, 'abierto', e.target.checked)}
+                                            className="w-5 h-5 rounded accent-orange-500 bg-gray-800 border-gray-600"
+                                        />
+                                        <span className={`font-bold capitalize ${horarioDia.abierto ? 'text-white' : 'text-gray-500'}`}>{dia}</span>
+                                    </label>
+
+                                    <div className={`flex items-center gap-2 transition-opacity ${!horarioDia.abierto ? 'opacity-30 pointer-events-none' : 'opacity-100'}`}>
+                                        <div className="flex flex-col">
+                                            <span className="text-[10px] text-gray-500 font-bold uppercase ml-1">Abre</span>
+                                            <input 
+                                                type="time" 
+                                                value={horarioDia.apertura}
+                                                onChange={(e) => handleHorarioChange(dia, 'apertura', e.target.value)}
+                                                className="bg-gray-800 text-white border border-gray-600 rounded-md px-2 py-1 text-sm font-medium focus:outline-none focus:border-orange-500"
+                                            />
+                                        </div>
+                                        <span className="text-gray-500 mt-4">-</span>
+                                        <div className="flex flex-col">
+                                            <span className="text-[10px] text-gray-500 font-bold uppercase ml-1">Cierra</span>
+                                            <input 
+                                                type="time" 
+                                                value={horarioDia.cierre}
+                                                onChange={(e) => handleHorarioChange(dia, 'cierre', e.target.value)}
+                                                className="bg-gray-800 text-white border border-gray-600 rounded-md px-2 py-1 text-sm font-medium focus:outline-none focus:border-orange-500"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
                 </div>
 

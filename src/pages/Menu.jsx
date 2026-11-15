@@ -7,6 +7,7 @@ import { DynamicStyles } from '../components/ui/DynamicStyles';
 import { Icons } from '../components/ui/Icons';
 import { MediaModal } from '../components/ui/MediaModal';
 import { ProductItem } from '../components/ui/ProductItem';
+import { verificarHorarioAutomático } from '../utils/helpers';
 
 // hooks
 import { useCart } from '../hooks/useCart';
@@ -77,24 +78,37 @@ export default function Menu() {
         }
     };
 
-    // Vistas de Estado
-    if (isLoading) return 
+    // Vistas de Estado (Carga y Error)
+    if (isLoading) return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-gray-900">
-            <DynamicStyles storeConfig={storeConfig} />
+            {storeConfig && <DynamicStyles storeConfig={storeConfig} />}
             <div className="loader mb-4"></div>
             <p className="text-gray-400">Cargando restaurante...</p>
-        </div>;
-    if (errorMsg || !storeConfig) return
+        </div>
+    );
+        
+    if (errorMsg || !storeConfig) return (
          <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-            <DynamicStyles storeConfig={storeConfig} />
+            {storeConfig && <DynamicStyles storeConfig={storeConfig} />}
             <div className="bg-red-900/40 border border-red-500 p-6 rounded-2xl max-w-sm w-full text-center">
                  <div className="text-5xl mb-4">🚫</div>
             <h2 className="text-2xl font-black mb-2 text-white uppercase">Error</h2>
             <p className="text-red-300">{errorMsg}</p>
             </div>
-         </div>;
+         </div>
+    );
     
-    if (!storeConfig.abierto) {
+    // ==========================================
+    // LÓGICA DE APERTURA (MANUAL + AUTOMÁTICO)
+    // ==========================================
+    const interruptorManual = storeConfig.abierto; // Lo que decide el dueño con su botón
+    const estadoAutomatico = verificarHorarioAutomático(storeConfig.horarios); // Lo que dice el reloj
+    
+    // La tienda solo abre si ambas condiciones son verdaderas
+    const tiendaAbiertaReal = interruptorManual && estadoAutomatico;
+
+    // Vista de Cerrado (Si el botón está apagado O estamos fuera de horario)
+    if (!tiendaAbiertaReal) {
         return (
             <div className="min-h-screen bg-[var(--color-bg)] flex flex-col items-center justify-center p-6 text-center animate-fade-in-down">
                 <DynamicStyles storeConfig={storeConfig} />
@@ -103,7 +117,10 @@ export default function Menu() {
                     <img src={storeConfig.logo_url} className="w-80 h-80 sm:h-48 sm:w-48 rounded-full shadow-2xl logo-electric relative z-10 grayscale object-cover" />
                 </div>
                 <h1 className="text-3xl font-black text-white mb-4 tracking-widest uppercase">CERRADO </h1>
-                <p className="text-gray-400 text-lg">{storeConfig.mensaje_cerrado}</p>
+                <p className="text-gray-400 text-lg">
+                    {/* Mensaje dinámico: Si cerró manualmente, muestra su mensaje. Si es automático, podemos avisar */}
+                    {!interruptorManual ? storeConfig.mensaje_cerrado : "Actualmente nos encontramos fuera de horario de servicio."}
+                </p>
             </div>
         );
     }

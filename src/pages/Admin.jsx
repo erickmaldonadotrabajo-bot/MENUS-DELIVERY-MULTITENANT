@@ -319,16 +319,25 @@ export default function Admin() {
         } catch (e) { showToast("Error al borrar el logo."); }
     };
 
-    const saveStoreSettings = async (e) => {
+const saveStoreSettings = async (e) => {
         e.preventDefault();
         const updateData = {
-            nombre: configForm.nombre, telefono_whatsapp: configForm.telefono_whatsapp, logo_url: configForm.logo_url,
-            mensaje_bienvenida: configForm.mensaje_bienvenida, mensaje_cerrado: configForm.mensaje_cerrado,
+            nombre: configForm.nombre, 
+            telefono_whatsapp: configForm.telefono_whatsapp, 
+            logo_url: configForm.logo_url,
+            mensaje_bienvenida: configForm.mensaje_bienvenida, 
+            mensaje_cerrado: configForm.mensaje_cerrado,
             pedido_minimo: parseFloat(configForm.pedido_minimo) || 0,
-            color_primario: configForm.color_primario, color_secundario: configForm.color_secundario, 
-            color_fondo: configForm.color_fondo, color_delivery: configForm.color_delivery, color_pickup: configForm.color_pickup,
-            latitud: parseFloat(configForm.latitud), longitud: parseFloat(configForm.longitud), max_delivery_radius: parseFloat(configForm.max_delivery_radius),
-            delivery_tiers: Array.isArray(configForm.delivery_tiers) ? configForm.delivery_tiers : []
+            color_primario: configForm.color_primario, 
+            color_secundario: configForm.color_secundario, 
+            color_fondo: configForm.color_fondo,
+            color_delivery: configForm.color_delivery, 
+            color_pickup: configForm.color_pickup,
+            latitud: parseFloat(configForm.latitud), 
+            longitud: parseFloat(configForm.longitud), 
+            max_delivery_radius: parseFloat(configForm.max_delivery_radius),
+            delivery_tiers: Array.isArray(configForm.delivery_tiers) ? configForm.delivery_tiers : [],
+            horarios: configForm.horarios // Inyección de la columna JSONB
         };
         try {
             const { error } = await supabase.from('tiendas').update(updateData).eq('id', tiendaId);

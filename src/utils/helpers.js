@@ -41,3 +41,31 @@ export const isPremiumDomain = () => {
     
     );
 };
+
+export const verificarHorarioAutomático = (horariosDB) => {
+    // Si no hay horarios configurados por alguna razón, por seguridad lo marcamos abierto
+    if (!horariosDB) return true; 
+
+    const ahora = new Date();
+    // Arreglo para traducir el día de Date() (0-6) a nuestras llaves del JSON
+    const diasSemana = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+    const diaActual = diasSemana[ahora.getDay()];
+    
+    const configHoy = horariosDB[diaActual];
+
+    // Si el dueño puso que hoy no se abre (ej. miércoles cerrado), bloqueamos de inmediato
+    if (!configHoy || configHoy.abierto === false) return false;
+
+    // Convertir la hora actual a minutos totales (ej. 14:30 = 14 * 60 + 30 = 870 minutos)
+    const minutosActuales = ahora.getHours() * 60 + ahora.getMinutes();
+
+    // Convertir las horas de apertura y cierre a minutos totales
+    const [horaApertura, minApertura] = configHoy.apertura.split(':').map(Number);
+    const [horaCierre, minCierre] = configHoy.cierre.split(':').map(Number);
+
+    const minutosApertura = horaApertura * 60 + minApertura;
+    const minutosCierre = horaCierre * 60 + minCierre;
+
+    // Evaluamos si el tiempo actual está dentro del rango
+    return (minutosActuales >= minutosApertura && minutosActuales <= minutosCierre);
+}
