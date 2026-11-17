@@ -23,14 +23,12 @@ export const useCheckout = ({
     const handleCheckout = async () => {
         setCheckoutError(null);
 
+        // 1. BLINDAJE ESTRICTO DE UBICACIÓN
         if (orderType === 'delivery') {
-
-            // 1. Validación de pedido mínimo
             if (totals.subtotal < parseFloat(storeConfig.pedido_minimo)) {
                 return setCheckoutError(`Pedido mínimo para envío: $${storeConfig.pedido_minimo}`);
             }
 
-            // 2. Validación de omisión de cálculo
             if (location.status === 'idle') {
                 return setCheckoutError("Calcula la tarifa de envío antes de pedir.");
             }
@@ -39,9 +37,16 @@ export const useCheckout = ({
                 return setCheckoutError("Por alguna razón no pudimos obtener tu dirección de entrega.\nPaso 1. Envía tu pedido como 'Pasar a recoger'\nPaso 2. Comparte tu ubicación actual por WhatsApp (el costo de envío se calculará y cobrará adicional). ¡Gracias!");
             }
 
-            // 4. Validación de fuera de zona
-            if (location.status === 'success' && !location.allowed) {
-                return setCheckoutError("Tu ubicación está fuera de nuestra zona de entrega.");
+            // NUEVO: Validación estricta de variables físicas
+            if (location.status === 'success') {
+                if (!location.allowed) {
+                    return setCheckoutError("Tu ubicación está fuera de nuestra zona de entrega.");
+                }
+                
+                // Si dice success y allowed, pero no hay coordenadas válidas, aborta.
+                if (!location.lat || !location.lng || isNaN(location.lat) || isNaN(location.lng)) {
+                    return setCheckoutError("Error crítico de GPS: Coordenadas inválidas. Intenta recalcular tu ubicación.");
+                }
             }
         }
                 
@@ -62,10 +67,16 @@ export const useCheckout = ({
     const confirmAndSend = async () => {
         if (isSubmitting) return; 
         
-        // 1. RATE LIMITING FRONTAL (Protección contra Spam y Doble Clic)
         const ultimoPedido = localStorage.getItem('last_order_time');
         if (ultimoPedido && (Date.now() - parseInt(ultimoPedido)) < 60000) { 
             setCheckoutError("Por favor, espera un minuto antes de enviar otro pedido.");
+            setShowWaitModal(false);
+            return;
+        }
+
+        // 2. RE-VALIDACIÓN ANTES DEL PAGO (Doble candado contra race-conditions)
+        if (orderType === 'delivery' && (!location.lat || !location.lng || !location.allowed)) {
+            setCheckoutError("Error de seguridad: Ubicación no verificada en el último paso.");
             setShowWaitModal(false);
             return;
         }
@@ -177,7 +188,6 @@ export const useCheckout = ({
                     estado: 'pendiente'
                 };
 
-                // 2. INSERCIÓN CON PROTECCIÓN DE TIMEOUT Y MANEJO DE ERRORES ESTRICTO
                 const insertPromise = supabase.from('pedidos').insert([payloadSeguro]);
                 const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT_DB')), 4000));
                 
@@ -187,13 +197,11 @@ export const useCheckout = ({
                     throw new Error(response.error.message);
                 }
 
-                // Si llegamos aquí, fue exitoso. Guardamos el timestamp.
                 localStorage.setItem('last_order_time', Date.now().toString());
 
             } catch(err) {
                 console.error("⚠️ Falló guardado DB crítico:", err);
                 
-                // 3. PROPAGACIÓN DEL ERROR A LA UI
                 setCheckoutError(
                     err.message === 'TIMEOUT_DB' 
                     ? "Tu conexión es inestable. No pudimos enviar el pedido a la cocina. Intenta de nuevo." 
@@ -203,14 +211,12 @@ export const useCheckout = ({
                 setIsSubmitting(false);
                 setSubmitText("Confirmar Orden");
                 
-                // Cerramos la ventana emergente si se abrió en Desktop para evitar ventanas huérfanas
                 if (preOpenedWindow) preOpenedWindow.close();
                 
-                return; // Detiene la ejecución aquí. NO borra el carrito ni redirige a WhatsApp.
+                return;
             }
         }
 
-        // 4. FLUJO DE ÉXITO (Solo llega aquí si el try/catch no lanzó error, o si no usa panel admin)
         clearCart(); 
         setShowCart(false);
         setWhatsappFallbackUrl(whatsappUrl); 
