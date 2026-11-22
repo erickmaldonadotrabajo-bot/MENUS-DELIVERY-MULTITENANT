@@ -1,20 +1,42 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 export const useCart = (storeConfig, customer = {}, orderType, location = {}) => {
     // 1. Estado inicial del carrito
     const [cart, setCart] = useState([]);
     const [cartAnimate, setCartAnimate] = useState(false);
     const [notification, setNotification] = useState(null);
+    const toastTimerRef = useRef(null);
 
-    // 2. Utilidad interna para notificaciones
-    const showNotification = useCallback((msg) => {
+    // 2. Utilidad interna para notificaciones (duración variable + cierre manual)
+    const clearNotification = useCallback(() => {
+        if (toastTimerRef.current) {
+            clearTimeout(toastTimerRef.current);
+            toastTimerRef.current = null;
+        }
+        setNotification(null);
+    }, []);
+
+    const showNotification = useCallback((msg, duration = 2000) => {
+        if (toastTimerRef.current) {
+            clearTimeout(toastTimerRef.current);
+        }
         setNotification(msg);
-        setTimeout(() => setNotification(null), 2500);
+        toastTimerRef.current = setTimeout(() => {
+            setNotification(null);
+            toastTimerRef.current = null;
+        }, duration);
+    }, []);
+
+    // Limpieza de seguridad si el componente se desmonta
+    useEffect(() => {
+        return () => {
+            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        };
     }, []);
 
     // 3. Sincronización con localStorage al inicio
     useEffect(() => { 
-        if(storeConfig?.id) {
+        if (storeConfig?.id) {
             const savedCart = localStorage.getItem(`saasCart_${storeConfig.id}`); 
             if (savedCart) {
                 try { setCart(JSON.parse(savedCart)); } catch (e) { console.error("Error parsing cart", e); } 
@@ -24,7 +46,7 @@ export const useCart = (storeConfig, customer = {}, orderType, location = {}) =>
     
     // 4. Guardar en localStorage cuando cambie el carrito
     useEffect(() => { 
-        if(storeConfig?.id) {
+        if (storeConfig?.id) {
             localStorage.setItem(`saasCart_${storeConfig.id}`, JSON.stringify(cart)); 
         }
     }, [cart, storeConfig?.id]);
@@ -43,7 +65,7 @@ export const useCart = (storeConfig, customer = {}, orderType, location = {}) =>
             return [...prev, { ...product, qty: 1, key }]; 
         }); 
 
-        showNotification(`¡${product.nombre}${product.isExtra ? ` (${product.extraAppliedName})` : ""} agregado!`); 
+        showNotification(`¡${product.nombre}${product.isExtra ? ` (${product.extraAppliedName})` : ""} agregado!`, 2000); 
         setCartAnimate(true); 
         setTimeout(() => setCartAnimate(false), 300);
     }, [showNotification]);
@@ -54,7 +76,7 @@ export const useCart = (storeConfig, customer = {}, orderType, location = {}) =>
 
     const clearCart = useCallback(() => {
         setCart([]);
-        if(storeConfig?.id) localStorage.removeItem(`saasCart_${storeConfig.id}`);
+        if (storeConfig?.id) localStorage.removeItem(`saasCart_${storeConfig.id}`);
     }, [storeConfig?.id]);
 
     // 6. Cálculo de totales memorizado
@@ -76,6 +98,7 @@ export const useCart = (storeConfig, customer = {}, orderType, location = {}) =>
         addToCart,
         updateQty,
         clearCart,
-        showNotification
+        showNotification,
+        clearNotification
     };
 };

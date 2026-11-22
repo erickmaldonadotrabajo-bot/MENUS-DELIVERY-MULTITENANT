@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../supabase';
-import { limpiarTexto } from '../utils/helpers';
+import { limpiarTexto, verificarHorarioAutomático } from '../utils/helpers';
 
 export const useCheckout = ({
     storeConfig, cart, customer, location, totals, orderType,
@@ -23,6 +23,15 @@ export const useCheckout = ({
     const handleCheckout = async () => {
         setCheckoutError(null);
 
+        // 0. BLINDAJE DE HORARIO EN TIEMPO REAL
+        if (!storeConfig.abierto || !verificarHorarioAutomático(storeConfig.horarios)) {
+            return setCheckoutError(
+                !storeConfig.abierto 
+                ? (storeConfig.mensaje_cerrado || "La tienda se encuentra cerrada en este momento.") 
+                : "Lo sentimos, el restaurante acaba de cerrar su horario de servicio."
+            );
+        }
+
         // 1. BLINDAJE ESTRICTO DE UBICACIÓN
         if (orderType === 'delivery') {
             if (totals.subtotal < parseFloat(storeConfig.pedido_minimo)) {
@@ -34,7 +43,7 @@ export const useCheckout = ({
             }
 
             if (location.status === 'error') {
-                return setCheckoutError("Por alguna razón no pudimos obtener tu dirección de entrega.\nPaso 1. Envía tu pedido como 'Pasar a recoger'\nPaso 2. Comparte tu ubicación actual por WhatsApp (el costo de envío se calculará y cobrará adicional). ¡Gracias!");
+                return setCheckoutError("Por alguna razón no pudimos obtener tu dirección de entrega.\nPaso 1. Envía tu pedido como 'Pasar a recoger'\nPaso 2. Comparte tu ubicación ACTUAL por WhatsApp (el costo de envío se calculará y cobrará adicional). ¡Gracias!");
             }
 
             // NUEVO: Validación estricta de variables físicas
@@ -67,6 +76,17 @@ export const useCheckout = ({
     const confirmAndSend = async () => {
         if (isSubmitting) return; 
         
+        // RE-VALIDACIÓN DE HORARIO ANTES DE GUARDAR
+        if (!storeConfig.abierto || !verificarHorarioAutomático(storeConfig.horarios)) {
+            setCheckoutError(
+                !storeConfig.abierto 
+                ? (storeConfig.mensaje_cerrado || "La tienda se encuentra cerrada en este momento.") 
+                : "Lo sentimos, el restaurante acaba de cerrar su horario de servicio."
+            );
+            setShowWaitModal(false);
+            return;
+        }
+
         const ultimoPedido = localStorage.getItem('last_order_time');
         if (ultimoPedido && (Date.now() - parseInt(ultimoPedido)) < 60000) { 
             setCheckoutError("Por favor, espera un minuto antes de enviar otro pedido.");

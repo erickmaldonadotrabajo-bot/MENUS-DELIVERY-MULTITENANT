@@ -11,7 +11,6 @@ import { verificarHorarioAutomático } from '../utils/helpers';
 
 // hooks
 import { useCart } from '../hooks/useCart';
-import { useCheckout } from '../hooks/useCheckout';
 import { useStoreData } from '../hooks/useStoreData';
 
 // ==========================================
@@ -45,30 +44,8 @@ export default function Menu() {
         cart, cartAnimate, 
         notification, totals, 
         addToCart, updateQty, 
-        clearCart, showNotification
-    } = useCart(storeConfig,orderType);
-
-    // 4. MOTOR DE TRANSACCIONES (Checkout)
-    const {
-        isSubmitting,
-        submitText,
-        whatsappFallbackUrl,
-        showWaitModal,
-        setShowWaitModal,
-        closeWaitModal,
-        confirmAndSend
-    } = useCheckout({
-        storeConfig, 
-        cart,  
-        location, 
-        totals, 
-        orderType,
-        clearCart, 
-        showNotification, 
-        categoriesDB, 
-        setActiveCategory, 
-        setShowCart
-    });
+        clearCart, showNotification, clearNotification
+    } = useCart(storeConfig, orderType);
 
     const handleCategoryClick = (catName) => {
         setActiveCategory(catName);
@@ -189,46 +166,46 @@ export default function Menu() {
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             {cat.items.map((item) => (
-                        <ProductItem 
-                            key={item.id} 
-                            item={item} 
-                            onAdd={addToCart} 
-                            themeColor={storeConfig.color_primario} 
-                            onShowMedia={setActiveMedia} 
-                        />
-                ))}
+                                <ProductItem 
+                                    key={item.id} 
+                                    item={item} 
+                                    onAdd={addToCart} 
+                                    themeColor={storeConfig.color_primario} 
+                                    onShowMedia={setActiveMedia} 
+                                />
+                            ))}
                         </div>
                     </div>
                 ))}
             </main>
 
             {/* MODAL DEL CARRITO DE CHECKOUT CON PERSISTENCIA DE ESTADO */}
-                <div className={`fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 sm:p-6 transition-all duration-300 ${showCart ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-                    <div className={`w-full max-w-2xl bg-gray-100 rounded-3xl shadow-2xl relative flex flex-col max-h-[90vh] transition-transform duration-300 ${showCart ? 'scale-100 translate-y-0' : 'scale-95 translate-y-10'}`}>
-                        
-                        <button 
-                            onClick={() => setShowCart(false)} 
-                            className="absolute -top-4 -right-2 sm:top-4 sm:right-4 z-[160] bg-white border border-gray-300 text-gray-800 p-2 px-4 rounded-full shadow-xl font-black hover:bg-red-100 hover:text-red-600 active:scale-95 transition-all text-sm">
-                            ✕ CERRAR
-                        </button>
-                        
-                        <div className="flex-1 overflow-y-auto custom-scrollbar rounded-3xl pb-6">
-                            <CartCheckout 
-                                cart={cart}
-                                updateQty={updateQty}
-                                clearCart={clearCart}
-                                showNotification={showNotification}
-                                setShowCart={setShowCart}
-                                storeConfig={storeConfig}
-                                orderType={orderType}
-                                categoriesDB={categoriesDB}
-                                setActiveCategory={setActiveCategory}
-                                pickupColor={pickupColor}
-                                deliveryColor={deliveryColor}
-                            />
-                        </div>
+            <div className={`fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 sm:p-6 transition-all duration-300 ${showCart ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
+                <div className={`w-full max-w-2xl bg-gray-100 rounded-3xl shadow-2xl relative flex flex-col max-h-[90vh] transition-transform duration-300 ${showCart ? 'scale-100 translate-y-0' : 'scale-95 translate-y-10'}`}>
+                    
+                    <button 
+                        onClick={() => setShowCart(false)} 
+                        className="absolute -top-4 -right-2 sm:top-4 sm:right-4 z-[160] bg-white border border-gray-300 text-gray-800 p-2 px-4 rounded-full shadow-xl font-black hover:bg-red-100 hover:text-red-600 active:scale-95 transition-all text-sm">
+                        ✕ CERRAR
+                    </button>
+                    
+                    <div className="flex-1 overflow-y-auto custom-scrollbar rounded-3xl pb-6">
+                        <CartCheckout 
+                            cart={cart}
+                            updateQty={updateQty}
+                            clearCart={clearCart}
+                            showNotification={showNotification}
+                            setShowCart={setShowCart}
+                            storeConfig={storeConfig}
+                            orderType={orderType}
+                            categoriesDB={categoriesDB}
+                            setActiveCategory={setActiveCategory}
+                            pickupColor={pickupColor}
+                            deliveryColor={deliveryColor}
+                        />
                     </div>
                 </div>
+            </div>
             
             {cart.length > 0 && ( 
                 <div className="fixed bottom-6 w-full px-4 sm:px-6 left-1/2 transform -translate-x-1/2 z-50 max-w-4xl mx-auto flex justify-end pointer-events-none">
@@ -245,12 +222,20 @@ export default function Menu() {
                 </div>
             )}
 
-            {notification && ( 
-                <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gray-900/95 backdrop-blur-md text-white px-8 py-6 rounded-2xl shadow-2xl z-[9999] flex flex-col items-center justify-center gap-4 text-xl font-bold animate-fade-in-down border border-gray-700 text-center min-w-[300px] w-[90%] max-w-md">
-                    <div className="bg-green-500 rounded-full p-2 animate-bounce">
-                        <Icons.Check size={32} className="text-white" />
+                {notification && ( 
+                    <div 
+                    onClick={clearNotification}
+                    className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 cursor-pointer"
+                >
+                    <div className="bg-gray-900/95 backdrop-blur-md text-white px-8 py-6 rounded-2xl shadow-2xl flex flex-col items-center justify-center gap-4 text-lg font-bold animate-fade-in-down border border-gray-700 text-center whitespace-pre-line min-w-[300px] w-[90%] max-w-md">
+                        <div className="bg-green-500 rounded-full p-2 animate-bounce">
+                            <Icons.Check size={32} className="text-white" />
+                        </div>
+                        <div>{notification}</div>
+                        <span className="text-xs font-normal text-gray-400">
+                            Toca la pantalla para cerrar
+                        </span>
                     </div>
-                    {notification}
                 </div> 
             )} 
 
