@@ -127,10 +127,10 @@ export const useCheckout = ({
 
         msg += `--------------------\n\n`;
         cart.forEach(item => { 
-            const detallesSeguros = item.details ? ` ${limpiarTexto(item.details, 100)}` : '';
-            const extraSeguro = item.isExtra ? ` (${limpiarTexto(item.extraAppliedName, 50)})` : '';
+            const detallesSeguros = item.details ? ` ${limpiarTexto(item.details, 1500)}` : '';
+            const extraSeguro = item.isExtra ? ` (${limpiarTexto(item.extraAppliedName, 1500)})` : '';
             
-            msg += `✅ *${item.qty}x* *${limpiarTexto(item.nombre, 100)}*${extraSeguro}${detallesSeguros} $${(item.price * item.qty).toFixed(2)}\n\n`; 
+            msg += `✅ *${item.qty}x* *${limpiarTexto(item.nombre, 120)}*${extraSeguro}${detallesSeguros} $${(item.price * item.qty).toFixed(2)}\n\n`; 
         });
 
         if (customer.instructions) {
@@ -176,9 +176,9 @@ export const useCheckout = ({
 
                 const carritoSeguro = cart.map(item => ({
                     ...item,
-                    nombre: limpiarTexto(item.nombre, 100),
-                    details: item.details ? limpiarTexto(item.details, 100) : '',
-                    extraAppliedName: item.extraAppliedName ? limpiarTexto(item.extraAppliedName, 50) : ''
+                    nombre: limpiarTexto(item.nombre, 120),
+                    details: item.details ? limpiarTexto(item.details, 1500) : '',
+                    extraAppliedName: item.extraAppliedName ? limpiarTexto(item.extraAppliedName, 1500) : ''
                 }));
 
                 const respuestasSeguras = {};

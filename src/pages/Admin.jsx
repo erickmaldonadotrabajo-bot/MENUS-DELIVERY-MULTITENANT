@@ -240,19 +240,29 @@ export default function Admin() {
     };
     
     const saveItem = async (data, editId) => {
-        if (editId) {
-            const table = modal.type === 'category' ? 'categorias' : 'menu_items';
-            await supabase.from(table).update(data).eq('id', editId);
-        } else {
-            if (modal.type === 'category') {
+        try {
+            let res;
+            if (editId) {
+                const table = modal.type === 'category' ? 'categorias' : 'menu_items';
+                res = await supabase.from(table).update(data).eq('id', editId);
+            } else if (modal.type === 'category') {
                 const maxOrd = categories.length > 0 ? Math.max(...categories.map(c => c.orden)) : 0;
-                await supabase.from('categorias').insert([{ ...data, tienda_id: tiendaId, orden: maxOrd + 1 }]);
+                res = await supabase.from('categorias').insert([{ ...data, tienda_id: tiendaId, orden: maxOrd + 1 }]);
             } else {
                 const maxOrd = products.length > 0 ? Math.max(...products.map(p => p.orden)) : 0;
-                await supabase.from('menu_items').insert([{ ...data, tienda_id: tiendaId, disponible: true, orden: maxOrd + 1 }]);
+                res = await supabase.from('menu_items').insert([{ ...data, tienda_id: tiendaId, disponible: true, orden: maxOrd + 1 }]);
             }
+
+            if (res.error) throw res.error;
+
+            await fetchTiendaData();
+            showToast(editId ? "✅ Cambios guardados" : "✅ Creado correctamente");
+            return true;
+        } catch (err) {
+            console.error("Error guardando:", err);
+            showToast("❌ Error al guardar: " + (err.message || "Revisa permisos"));
+            return false;
         }
-        fetchTiendaData();
     };
 
     const handleDragStart = (e, catId) => { e.dataTransfer.setData('catId', catId); };
