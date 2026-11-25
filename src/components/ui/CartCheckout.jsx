@@ -45,14 +45,12 @@ export const CartCheckout = ({
     const { location, requestLocation } = useDeliveryZone(storeConfig, showNotification);
 
     const totals = useMemo(() => {
-        const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-        const shipping = orderType === 'pickup' ? 0 : (location.allowed ? location.shippingCost : 0);
-        const tip = parseFloat(customer.tip) || 0;
-        const baseTotal = subtotal + shipping + tip;
-        const cardFee = customer.paymentMethod === 'tarjeta' ? baseTotal * parseFloat(storeConfig.porcentaje_tarjeta || 0) : 0;
-        const finalTotal = baseTotal + cardFee;
-        return { subtotal, shipping, tip, cardFee, finalTotal };
-    }, [cart, orderType, location, customer.tip, customer.paymentMethod, storeConfig.porcentaje_tarjeta]);
+        const subtotal = cart.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
+        const shipping = orderType === 'pickup' ? 0 : (location?.allowed ? (Number(location.shippingCost) || 0) : 0);
+        const tip = parseFloat(customer?.tip) || 0;
+        const finalTotal = subtotal + shipping + tip;
+        return { subtotal, shipping, tip, finalTotal };
+    }, [cart, orderType, location?.allowed, location?.shippingCost, customer?.tip]);
 
     const {
         isSubmitting, submitText, whatsappFallbackUrl,
@@ -159,9 +157,20 @@ export const CartCheckout = ({
                         <div className="bg-orange-100/50 p-6 rounded-xl space-y-3 border border-orange-200 mt-6">
                             <div className="flex justify-between"><span>Subtotal</span><span>${totals.subtotal.toFixed(2)}</span></div>
                             <div className="flex justify-between"><span>Envío</span><span>${totals.shipping.toFixed(2)}</span></div>
-                            <div className="flex justify-between items-center"><span>Propina</span><input type="number" placeholder="0" value={customer.tip} onChange={e => setCustomer({...customer, tip: e.target.value})} className="w-24 p-1 border rounded text-right" /></div>
-                            {totals.cardFee > 0 && <div className="flex justify-between font-bold text-purple-700"><span>Comisión</span><span>${totals.cardFee.toFixed(2)}</span></div>}
-                            <div className="flex justify-between font-black text-3xl pt-2 border-t border-orange-200"><span>TOTAL</span><span>${totals.finalTotal.toFixed(2)}</span></div>
+                            <div className="flex justify-between items-center">
+                                <span>Propina</span>
+                                <input
+                                    type="number"
+                                    placeholder="0"
+                                    value={customer.tip}
+                                    onChange={e => setCustomer({ ...customer, tip: e.target.value })}
+                                    className="w-24 p-1 border rounded text-right"
+                                />
+                            </div>
+                            <div className="flex justify-between font-black text-3xl pt-2 border-t border-orange-200">
+                                <span>TOTAL</span>
+                                <span>${totals.finalTotal.toFixed(2)}</span>
+                            </div>
                         </div>
                         
                         {/* ZONA DE ERRORES */}

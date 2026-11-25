@@ -67,8 +67,8 @@ export const Ticket = ({ order, tienda }) => {
                         src={tienda.logo_url}
                         alt="Logo"
                         style={{
-                            width: '70px',
-                            height: '70px',
+                            width: '90px',
+                            height: '90px',
                             borderRadius: '50%',
                             marginBottom: '5px',
                             filter: 'grayscale(100%)',
@@ -76,7 +76,7 @@ export const Ticket = ({ order, tienda }) => {
                         }}
                     />
                 )}
-                <h2 style={{ fontSize: '18px', fontWeight: 'bold', margin: 0 }}>{tienda.nombre}</h2>
+                <h2 style={{ fontSize: '20px', fontWeight: 'bold', margin: 0 }}>{tienda.nombre}</h2>
                 <p style={{ fontWeight: 'bold', fontSize: '16px', margin: '4px 0' }}>
                     {isDelivery ? 'DOMICILIO' : 'PICKUP'}
                 </p>
@@ -109,16 +109,16 @@ export const Ticket = ({ order, tienda }) => {
                         padding: '4px',
                         margin: '5px 0',
                         fontWeight: 'bold',
-                        fontSize: '14px',
+                        fontSize: '16px',
                         lineHeight: '1.25'
                     }}
                 >
                     <p style={{ margin: 0 }}>NOTAS:</p>
-                    <p style={{ fontSize: '15px', margin: 0 }}>{limpiarTexto(order.nota_cliente, 200)}</p>
+                    <p style={{ fontSize: '16px', margin: 0 }}>{limpiarTexto(order.nota_cliente, 200)}</p>
                 </div>
             )}
 
-            <div style={{ width: '100%', fontSize: '15px', lineHeight: '1.25' }}>
+            <div style={{ width: '100%', fontSize: '18px', lineHeight: '1.25' }}>
                 {items.map((item, i) => {
                     const itemPrice = parseFloat(item?.price) || 0;
                     const itemQty = parseInt(item?.qty, 10) || 1;
@@ -146,12 +146,12 @@ export const Ticket = ({ order, tienda }) => {
                                     -{itemQty} {limpiarTexto(item?.nombre, 120)}
                                 </div>
                                 {item?.isExtra && item?.extraAppliedName && (
-                                    <div style={{ fontSize: '13px', fontWeight: 'bold', paddingLeft: '6px' }}>
+                                    <div style={{ fontSize: '18px', fontWeight: 'bold', paddingLeft: '6px' }}>
                                         + {limpiarTexto(item.extraAppliedName, 1500)}
                                     </div>
                                 )}
                                 {item?.details && (
-                                    <div style={{ fontSize: '13px', fontStyle: 'italic', paddingLeft: '6px' }}>
+                                    <div style={{ fontSize: '16px', fontStyle: 'italic', fontWeight: 'bold', paddingLeft: '6px' }}>
                                         {limpiarTexto(item.details, 1500)}
                                     </div>
                                 )}

@@ -108,8 +108,7 @@ export const useCheckout = ({
         const shippingSeguro = orderType === 'pickup' ? 0 : (location.allowed ? location.shippingCost : 0);
         const tipSeguro = parseFloat(customer.tip) || 0;
         let baseTotalSeguro = totals.subtotal + shippingSeguro + tipSeguro;
-        const cardFeeSeguro = customer.paymentMethod === 'tarjeta' ? baseTotalSeguro * parseFloat(storeConfig.porcentaje_tarjeta) : 0;
-        const finalTotalSeguro = baseTotalSeguro + cardFeeSeguro;
+        const finalTotalSeguro = baseTotalSeguro;
 
         const title = orderType === 'pickup' ? "PEDIDO PICKUP" : "PEDIDO A DOMICILIO";
         const safePhone = customer.phone ? customer.phone.replace(/\D/g, '').substring(0, 15) : "N/D";
@@ -199,9 +198,9 @@ export const useCheckout = ({
                     longitud: location.lng ? parseFloat(location.lng) : null, 
                     total_subtotal: parseFloat(totals.subtotal), 
                     total_envio: parseFloat(shippingSeguro),
-                    total_comision: parseFloat(cardFeeSeguro), 
+                    total_comision: 0, 
                     total_propina: parseFloat(tipSeguro), 
-                    total_final: parseFloat(finalTotalSeguro), 
+                    total_final: Number.isFinite(finalTotalSeguro) ? Number(finalTotalSeguro.toFixed(2)) : 0, 
                     detalle_json: carritoSeguro,
                     respuestas_checkout: respuestasSeguras, 
                     nota_cliente: limpiarTexto(customer.instructions, 150), 

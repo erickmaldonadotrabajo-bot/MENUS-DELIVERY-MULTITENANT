@@ -80,15 +80,14 @@ export const useCart = (storeConfig, customer = {}, orderType, location = {}) =>
     }, [storeConfig?.id]);
 
     // 6. Cálculo de totales memorizado
-    const totals = useMemo(() => { 
-        const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0); 
-        const tip = parseFloat(customer?.tip) || 0; 
-        const shipping = orderType === 'pickup' ? 0 : (location?.allowed ? location.shippingCost : 0);
-        let baseTotal = subtotal + shipping + tip; 
-        const cardFee = customer?.paymentMethod === 'tarjeta' ? baseTotal * parseFloat(storeConfig?.porcentaje_tarjeta || 0) : 0; 
-        return { subtotal, tip, cardFee, shipping, finalTotal: baseTotal + cardFee }; 
-    }, [cart, customer?.tip, customer?.paymentMethod, orderType, location?.allowed, location?.shippingCost, storeConfig?.porcentaje_tarjeta]);
-
+    const totals = useMemo(() => {
+        const subtotal = cart.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
+        const tip = parseFloat(customer?.tip) || 0;
+        const shipping = orderType === 'pickup' ? 0 : (location?.allowed ? (Number(location?.shippingCost) || 0) : 0);
+        const finalTotal = subtotal + shipping + tip;
+        return { subtotal, tip, shipping, finalTotal };
+    }, [cart, customer?.tip, orderType, location?.allowed, location?.shippingCost]);
+    
     // lo que el componente Menu va a necesitar
     return {
         cart,
