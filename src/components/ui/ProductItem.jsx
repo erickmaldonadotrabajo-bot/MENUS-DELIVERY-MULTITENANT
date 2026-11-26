@@ -92,8 +92,13 @@ export const ProductItem = memo(({ item, onAdd, themeColor, onShowMedia }) => {
         if (firstMissingVariant) return;
 
         const variantParts = parsedVariants
-            .map((v) => selectedVariants[v.grupo]?.nombre)
-            .filter(Boolean);
+            .map((v) => {
+            const selectedName = selectedVariants[v.grupo]?.nombre;
+            if (!selectedName) return null;
+            const groupLabel = String(v.grupo).trim().replace(/:+$/, '');
+        return `${groupLabel}: ${selectedName}`;
+        })
+        .filter(Boolean);
 
         let toppingsDetail = '';
         const activeExclusions = Object.entries(exclusions)
@@ -109,7 +114,17 @@ export const ProductItem = memo(({ item, onAdd, themeColor, onShowMedia }) => {
         const details = [variantParts.join(', '), toppingsDetail].filter(Boolean).join(' ');
 
         const hasAnyExtra = selectedExtras.length > 0;
-        const extrasNombres = selectedExtras.map((e) => e.nombre).join(', ');
+        const extrasNombres = selectedExtras
+            .map((e) => {
+                const precioNum = parseFloat(e.precio) || 0;
+                const nombreLimpio = String(e.nombre || '').trim();
+                if (!nombreLimpio) return null;
+                return precioNum > 0
+                    ? `${nombreLimpio} ($${precioNum.toFixed(2)})`
+                    : nombreLimpio;
+            })
+            .filter(Boolean)
+            .join(', ');
 
         onAdd({
             ...item,
